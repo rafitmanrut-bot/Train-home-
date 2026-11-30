@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Трекер Тренувань</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181c23;
+    --card-2: #20252f;
+    --border: #2c3340;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.16);
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px 14px 40px;
+    max-width: 540px;
+    margin-inline: auto;
+  }
+  h1 {
+    font-size: 1.35rem;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .stat-lbl {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.2;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .cal-header button {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .cal-title {
+    font-weight: 600;
+    font-size: 1rem;
+    text-transform: capitalize;
+  }
+  .weekdays, .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+  }
+  .weekdays div {
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding-bottom: 6px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    background: var(--card-2);
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+  }
+  .day-cell.empty {
+    background: transparent;
+    cursor: default;
+  }
+  .day-cell.today {
+    border-color: var(--accent);
+  }
+  .day-cell.selected {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+  .day-cell.done {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: #bbf7d0;
+  }
+  .day-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-top: 2px;
+  }
+  .day-cell.done .day-dot { background: var(--green); }
+  .day-cell.rest .day-dot { background: var(--amber); }
+
+  .day-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .selected-date-label {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  select {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+  .exercise-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .ex-item {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ex-item.checked {
+    border-color: rgba(34, 197, 94, 0.45);
+    opacity: 0.88;
+  }
+  .ex-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--green);
+    flex-shrink: 0;
+  }
+  .ex-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .ex-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .ex-sets {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .ex-weight {
+    width: 68px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+  .btn-complete {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--green);
+    color: #052e16;
+    transition: opacity 0.15s;
+  }
+  .btn-complete.completed {
+    background: var(--card-2);
+    color: var(--green);
+    border: 1px solid var(--green);
+  }
+  .notes-box {
+    width: 100%;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    resize: vertical;
+    min-height: 54px;
+    font-family: inherit;
+  }
+  .backup-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .btn-sec {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-sec:active { color: var(--text); }
+</style>
+</head>
+<body>
+
+  <h1>
+    <span>Трекер тренувань</span>
+    <span style="font-size:0.8rem;color:var(--muted);font-weight:400;">Гантелі • Лавка • Турнік</span>
+  </h1>
+
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-val" id="statTotal">0</div>
+      <div class="stat-lbl">Всього тренувань</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statMonth">0</div>
+      <div class="stat-lbl">За цей місяць</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statWeek">0</div>
+      <div class="stat-lbl">За цей тиждень</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statStreak">0</div>
+      <div class="stat-lbl">Серія (днів)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cal-header">
+      <button id="prevMonth">‹</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button id="nextMonth">›</button>
+    </div>
+    <div class="weekdays">
+      <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div>
+    </div>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="day-detail-header">
+      <div class="selected-date-label" id="selectedDateLabel"></div>
+      <select id="workoutSelect">
+        <option value="upperA">День 1: Верх тіла А</option>
+        <option value="lowerA">День 2: Низ тіла А + Корпус</option>
+        <option value="upperB">День 4: Верх тіла Б (Спина/Дельти)</option>
+        <option value="lowerB">День 5: Низ тіла Б + Постава</option>
+        <option value="rest">Відновлення / Мобільність</option>
+      </select>
+    </div>
+
+    <div class="exercise-list" id="exerciseList"></div>
+
+    <textarea class="notes-box" id="dayNotes" placeholder="Нотатки (самопочуття, прогрес, постава)..."></textarea>
+
+    <button class="btn-complete" id="toggleCompleteBtn">Відмітити тренування виконаним</button>
+  </div>
+
+  <div class="backup-bar">
+    <button class="btn-sec" id="exportBtn">Зберегти копію</button>
+    <button class="btn-sec" id="importBtn">Відновити копію</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+  </div>
+
+<script>
+const PROGRAMS = {
+  upperA: [
+    { name: "Жим гантелей лежачи на лавці", sets: "3–4 × 8–12" },
+    { name: "Тяга гантелі в нахилі (з паузою у верхній точці)", sets: "4 × 8–12 / рука" },
+    { name: "Жим гантелей сидячи на лавці", sets: "3 × 8–12" },
+    { name: "Розведення гантелей у сторони (середня дельта)", sets: "4 × 12–15" },
+    { name: "Підйом на біцепс з гантелями", sets: "3 × 10–12" },
+    { name: "Французький жим / розгинання на трицепс", sets: "3 × 10–15" }
+  ],
+  lowerA: [
+    { name: "Болгарські спліт-присідання з гантелями", sets: "3–4 × 8–12 / нога" },
+    { name: "Присідання з гантелями", sets: "3 × 10–12" },
+    { name: "Випади назад з гантелями", sets: "3 × 10 кроків / нога" },
+    { name: "Планка на передпліччях з переносом ваги", sets: "3 × 30–45 сек" },
+    { name: "Підйом ніг у висі на турніку", sets: "3–4 × 10–15" },
+    { name: "Підйом на носки стоячи з гантелями", sets: "4 × 12–20" }
+  ],
+  upperB: [
+    { name: "Підтягування на турніку (контроль опускання)", sets: "4 × RIR 1–2" },
+    { name: "Тяга двох гантелей у нахилі до поясу", sets: "4 × 10–12" },
+    { name: "Жим гантелей на похилій лавці", sets: "3 × 8–12" },
+    { name: "Махи в нахилі на задню дельту", sets: "4 × 12–15" },
+    { name: "Підйоми гантелей через сторони", sets: "3 × 12–15" },
+    { name: "Молотки + розгинання на трицепс", sets: "3 × 10–15" }
+  ],
+  lowerB: [
+    { name: "Румунська тяга з гантелями", sets: "4 × 8–12" },
+    { name: "Сідничний міст з гантеллю (спина на лавці)", sets: "3–4 × 10–15" },
+    { name: "Румунська тяга на одній нозі", sets: "3 × 8–10 / нога" },
+    { name: "Фермерська прогулянка з однією гантеллю", sets: "3–4 × 20–30 сек / бік" },
+    { name: "Підйом на носки сидячи з гантелями", sets: "4 × 12–20" }
+  ],
+  rest: [
+    { name: "Розкриття грудного відділу на лавці", sets: "5–7 хв" },
+    { name: "Розтяжка грудних і згиначів стегна", sets: "5–7 хв" },
+    { name: "Легка прогулянка або велосипед", sets: "20–40 хв" }
+  ]
+};
+
+const STORAGE_KEY = "sviatoslav_workout_tracker_v1";
+let store = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+function saveStore() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function defaultProgramForWeekday(dateObj) {
+  const wd = dateObj.getDay();
+  if (wd === 1) return "upperA";
+  if (wd === 2) return "lowerA";
+  if (wd === 4) return "upperB";
+  if (wd === 5) return "lowerB";
+  return "rest";
+}
+
+let today = new Date();
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth();
+let selectedKey = fmtDate(today);
+
+function getDayData(key) {
+  if (!store[key]) {
+    const [y, m, d] = key.split("-").map(Number);
+    store[key] = {
+      program: defaultProgramForWeekday(new Date(y, m - 1, d)),
+      done: false,
+      checks: {},
+      weights: {},
+      notes: ""
+    };
+  }
+  return store[key];
+}
+
+function updateStats() {
+  const allKeys = Object.keys(store).filter(k => store[k].done);
+  document.getElementById("statTotal").textContent = allKeys.length;
+
+  const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+  const monthCount = allKeys.filter(k => k.startsWith(monthPrefix)).length;
+  document.getElementById("statMonth").textContent = monthCount;
+
+  const curr = new Date();
+  const dayOfWeek = (curr.getDay() + 6) % 7;
+  const monday = new Date(curr);
+  monday.setDate(curr.getDate() - dayOfWeek);
+  monday.setHours(0,0,0,0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23,59,59,999);
+
+  const weekCount = allKeys.filter(k => {
+    const [y, m, d] = k.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt >= monday && dt <= sunday;
+  }).length;
+  document.getElementById("statWeek").textContent = weekCount;
+
+  let streak = 0;
+  let checkDate = new Date();
+  if (!store[fmtDate(checkDate)]?.done) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  while (store[fmtDate(checkDate)]?.done) {
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  document.getElementById("statStreak").textContent = streak;
+}
+
+function renderCalendar() {
+  const titleEl = document.getElementById("calTitle");
+  const dt = new Date(viewYear, viewMonth, 1);
+  titleEl.textContent = dt.toLocaleDateString("uk-UA", { month: "long", year: "numeric" });
+
+  const grid = document.getElementById("daysGrid");
+  grid.innerHTML = "";
+
+  const firstWeekday = (dt.getDay() + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const todayStr = fmtDate(today);
+
+  for (let i = 0; i < firstWeekday; i++) {
+    const empty = document.createElement("div");
+    empty.className = "day-cell empty";
+    grid.appendChild(empty);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const cell = document.createElement("div");
+    cell.className = "day-cell";
+    if (key === todayStr) cell.classList.add("today");
+    if (key === selectedKey) cell.classList.add("selected");
+
+    const data = store[key];
+    if (data?.done) {
+      cell.classList.add("done");
+    } else if (data?.program === "rest") {
+      cell.classList.add("rest");
+    }
+
+    cell.innerHTML = `<span>${d}</span><span class="day-dot"></span>`;
+    cell.onclick = () => {
+      selectedKey = key;
+      renderCalendar();
+      renderDayDetail();
+    };
+    grid.appendChild(cell);
+  }
+}
+
+function renderDayDetail() {
+  const [y, m, d] = selectedKey.split("-").map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  document.getElementById("selectedDateLabel").textContent = dateObj.toLocaleDateString("uk-UA", {
+    weekday: "short", day: "numeric", month: "long"
+  });
+
+  const data = getDayData(selectedKey);
+  const select = document.getElementById("workoutSelect");
+  select.value = data.program;
+
+  const list = document.getElementById("exerciseList");
+  list.innerHTML = "";
+  const exercises = PROGRAMS[data.program] || [];
+
+  exercises.forEach((ex, idx) => {
+    const row = document.createElement("div");
+    row.className = "ex-item" + (data.checks[idx] ? " checked" : "");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!data.checks[idx];
+    cb.onchange = () => {
+      data.checks[idx] = cb.checked;
+      saveStore();
+      renderDayDetail();
+    };
+
+    const info = document.createElement("div");
+    info.className = "ex-info";
+    info.innerHTML = `<div class="ex-name">${ex.name}</div><div class="ex-sets">${ex.sets}</div>`;
+
+    const wInput = document.createElement("input");
+    wInput.type = "text";
+    wInput.className = "ex-weight";
+    wInput.placeholder = "кг / повт";
+    wInput.value = data.weights[idx] || "";
+    wInput.oninput = () => {
+      data.weights[idx] = wInput.value;
+      saveStore();
+    };
+
+    row.appendChild(cb);
+    row.appendChild(info);
+    row.appendChild(wInput);
+    list.appendChild(row);
+  });
+
+  const notesEl = document.getElementById("dayNotes");
+  notesEl.value = data.notes || "";
+  notesEl.oninput = () => {
+    data.notes = notesEl.value;
+    saveStore();
+  };
+
+  const btn = document.getElementById("toggleCompleteBtn");
+  if (data.done) {
+    btn.textContent = "✓ Тренування виконано (натисни, щоб скасувати)";
+    btn.classList.add("completed");
+  } else {
+    btn.textContent = "Відмітити тренування виконаним";
+    btn.classList.remove("completed");
+  }
+}
+
+document.getElementById("workoutSelect").onchange = (e) => {
+  const data = getDayData(selectedKey);
+  data.program = e.target.value;
+  data.checks = {};
+  saveStore();
+  renderCalendar();
+  renderDayDetail();
+};
+
+document.getElementById("toggleCompleteBtn").onclick = () => {
+  const data = getDayData(selectedKey);
+  data.done = !data.done;
+  saveStore();
+  updateStats();
+  renderCalendar();
+  renderDayDetail();
+};
+
+document.getElementById("prevMonth").onclick = () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+  updateStats();
+};
+
+document.getElementById("nextMonth").onclick = () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+  updateStats();
+};
+
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `workouts-backup-${fmtDate(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const importFileEl = document.getElementById("importFile");
+document.getElementById("importBtn").onclick = () => importFileEl.click();
+importFileEl.onchange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && typeof parsed === "object") {
+        store = parsed;
+        saveStore();
+        updateStats();
+        renderCalendar();
+        renderDayDetail();
+      }
+    } catch (_) {}
+  };
+  reader.readAsText(file);
+};
+
+updateStats();
+renderCalendar();
+renderDayDetail();
+</script>
+</body>
+</html>
